@@ -27,4 +27,4 @@ COPY infra/data ./infra/data
 RUN mkdir -p /data && useradd --system --uid 10001 argos && chown -R argos /data
 USER argos
 
-EXPOSE 8000
+# Compose publishes the per-service loopback ports; nothing is exposed here.

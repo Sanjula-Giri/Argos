@@ -16,12 +16,10 @@ import time
 from dataclasses import dataclass
 from typing import Annotated, Any
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Header, HTTPException, status
 
 ROLES = ("admin", "approver", "clerk", "auditor", "agent", "service")
 DEFAULT_TTL_SECONDS = 8 * 60 * 60
-
-ServiceRole = frozenset({"service"})
 
 
 def _secret() -> bytes:
@@ -65,9 +63,6 @@ class Principal:
     sub: str
     role: str
     name: str
-
-    def as_dict(self) -> dict[str, str]:
-        return {"id": self.sub, "role": self.role, "name": self.name}
 
 
 class AuthError(Exception):
@@ -123,6 +118,3 @@ def require(*roles: str):
 def service_token() -> str:
     """Token used for service-to-service calls (Phase 2: SPIRE SVID)."""
     return issue_token("argos-service", "service", "service")
-
-
-UserDep = Annotated[Principal, Depends(current_user)]

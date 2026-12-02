@@ -7,7 +7,9 @@
 #   make test      pytest only
 #   make dev       run the services locally without Docker (6 terminals) — see README
 
-COMPOSE ?= docker compose -f infra/compose/compose.yml
+# Compose looks for .env beside the compose file, so point it at the repo root.
+ENV_FILE := $(if $(wildcard .env),--env-file .env,)
+COMPOSE ?= docker compose $(ENV_FILE) -f infra/compose/compose.yml
 PROFILES ?= --profile core --profile app --profile governance --profile observability
 CONSOLE_DIR := apps/console
 

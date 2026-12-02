@@ -83,7 +83,7 @@ tests/               unit, integration, e2e notes
 ```bash
 make check     # ruff format --check, ruff check, mypy, pytest, console typecheck
 make console-build
-docker compose -f infra/compose/compose.yml config --quiet
+make compose-config   # validates the compose file (needs .env, see Quickstart)
 ```
 
 CI runs the same checks plus gitleaks and validates the Compose file.

@@ -57,8 +57,6 @@ def run(request: RunRequest, _: CallerDep) -> dict[str, Any]:
         raise HTTPException(
             status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "payload exceeds sandbox limit"
         )
-    if request.kind not in ALLOWED_KINDS:  # defence in depth; the literal already restricts it
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "kind not allowed in sandbox")
     try:
         result = _execute(request.kind, request.payload)
     except json.JSONDecodeError as exc:

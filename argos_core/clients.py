@@ -37,7 +37,6 @@ def base_url(service: str) -> str:
         "control": 8006,
         "sandbox": 8007,
         "backend": 8001,
-        "litellm": 4000,
     }.get(service, 8000)
     return os.environ.get(env, f"http://127.0.0.1:{default_port}")
 

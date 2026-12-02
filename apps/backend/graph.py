@@ -14,7 +14,6 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from typing import Any
 
 from apps.backend.extract import Extraction, extract_invoice
@@ -43,7 +42,6 @@ class RunState:
     vendor: dict[str, Any] | None = None
     proposal: dict[str, Any] | None = None
     warnings: list[str] = field(default_factory=list)
-    steps: list[dict[str, Any]] = field(default_factory=list)
 
 
 StepRecorder = Callable[[str, str, str, int], None]
@@ -71,25 +69,14 @@ def check_policy(
 
 
 def _record(
-    state: RunState,
     recorder: StepRecorder | None,
     node: str,
     status: str,
     detail: str,
     started: float,
 ) -> None:
-    elapsed = int((time.perf_counter() - started) * 1000)
-    state.steps.append(
-        {
-            "node": node,
-            "status": status,
-            "detail": detail,
-            "created_at": datetime.now(UTC).isoformat(),
-            "duration_ms": elapsed,
-        }
-    )
     if recorder is not None:
-        recorder(node, status, detail, elapsed)
+        recorder(node, status, detail, int((time.perf_counter() - started) * 1000))
 
 
 def match_vendor(name: str | None, vendors: list[dict[str, Any]]) -> dict[str, Any] | None:
@@ -129,14 +116,14 @@ def execute(
     started = time.perf_counter()
     if not text.strip():
         state.warnings.append("empty_document")
-        _record(state, recorder, "ingest", "error", "empty document", started)
+        _record(recorder, "ingest", "error", "empty document", started)
         raise ValueError("empty document")
-    _record(state, recorder, "ingest", "ok", f"{len(text)} characters", started)
+    _record(recorder, "ingest", "ok", f"{len(text)} characters", started)
 
     started = time.perf_counter()
     state.invoice = extract_invoice(text)
     detail = f"amount_cents={state.invoice.amount_cents} vendor={state.invoice.vendor!r}"
-    _record(state, recorder, "extract", "ok", detail, started)
+    _record(recorder, "extract", "ok", detail, started)
 
     started = time.perf_counter()
     vendors = fetch_vendors()
@@ -145,7 +132,6 @@ def execute(
     if state.vendor is None:
         state.warnings.append("vendor_unknown")
     _record(
-        state,
         recorder,
         "match_vendor",
         "ok" if state.vendor else "review",
@@ -167,13 +153,12 @@ def execute(
             run_id,
         )
     except PolicyUnavailable as exc:
-        _record(state, recorder, "policy_check", "error", str(exc), started)
+        _record(recorder, "policy_check", "error", str(exc), started)
         raise
-    state.proposal = None
     if decision["decision"] != "allow":
-        _record(state, recorder, "policy_check", "denied", "; ".join(decision["reasons"]), started)
+        _record(recorder, "policy_check", "denied", "; ".join(decision["reasons"]), started)
         raise PolicyDenied(decision["reasons"], decision["matched"])
-    _record(state, recorder, "policy_check", "allowed", ",".join(decision["matched"]), started)
+    _record(recorder, "policy_check", "allowed", ",".join(decision["matched"]), started)
 
     started = time.perf_counter()
     state.proposal = {
@@ -195,17 +180,5 @@ def execute(
             "inputs_hash": decision["inputs_hash"],
         },
     }
-    _record(state, recorder, "propose", "ok", f"proposed {amount_cents} cents", started)
+    _record(recorder, "propose", "ok", f"proposed {amount_cents} cents", started)
     return state
-
-
-__all__ = [
-    "Extraction",
-    "PolicyDenied",
-    "PolicyUnavailable",
-    "RunState",
-    "agent_token",
-    "check_policy",
-    "execute",
-    "match_vendor",
-]
