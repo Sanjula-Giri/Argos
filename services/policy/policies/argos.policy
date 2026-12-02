@@ -1,0 +1,40 @@
+# Argos policy set.
+#
+# Principal roles: admin, approver, clerk, auditor, agent, service.
+# The agent may only propose; a human with the approver role posts to the ledger.
+
+permit "agent-proposes"
+  when action == "ledger:propose" and principal.role == "agent";
+
+forbid "agent-never-posts"
+  when action == "ledger:post" and principal.role == "agent";
+
+forbid "agent-never-changes-vendor-bank-details"
+  when action == "vendor:update_bank_details" and principal.role == "agent";
+
+forbid "clerk-never-posts"
+  when action == "ledger:post" and principal.role == "clerk";
+
+permit "approver-posts-under-threshold"
+  when action == "ledger:post" and principal.role == "approver" and resource.amount_cents <= 500000;
+
+forbid "large-payments-need-two-approvers"
+  when action == "ledger:post" and resource.amount_cents > 500000 and context.approver_count < 2;
+
+permit "two-approvers-post-large-payments"
+  when action == "ledger:post" and principal.role == "approver" and resource.amount_cents > 500000 and context.approver_count >= 2;
+
+permit "admin-posts"
+  when action == "ledger:post" and principal.role == "admin";
+
+permit "keys-and-freeze-are-admin-only"
+  when action == "control:set_state" and principal.role == "admin";
+
+forbid "agent-never-freezes-or-unfreezes"
+  when action == "control:set_state" and principal.role == "agent";
+
+permit "auditors-read-audit"
+  when action == "audit:read" and principal.role == "auditor";
+
+permit "sandbox-runs-for-agent"
+  when action == "sandbox:run" and principal.role == "agent";

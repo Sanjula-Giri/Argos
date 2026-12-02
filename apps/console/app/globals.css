@@ -1,0 +1,231 @@
+/* Argos design tokens - see docs/DESIGN_SYSTEM.md */
+:root {
+  --ink: #12161f;
+  --ink-muted: #5b6472;
+  --paper: #f7f5f0;
+  --surface: #ffffff;
+  --line: #dcd8cf;
+  --accent: #1d4ed8;
+  --accent-soft: #e8edfb;
+  --allow: #146c43;
+  --allow-soft: #e6f4ec;
+  --deny: #b42318;
+  --deny-soft: #fdecea;
+  --freeze: #8a4b00;
+  --freeze-soft: #fdf1e0;
+  --radius: 10px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 40px;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.shell {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.wordmark {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 14px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.card h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 16px;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.badge-proposed,
+.badge-posted {
+  background: var(--allow-soft);
+  color: var(--allow);
+}
+
+.badge-needs_review,
+.badge-frozen,
+.badge-rejected,
+.badge-failed {
+  background: var(--deny-soft);
+  color: var(--deny);
+}
+
+.badge-normal {
+  background: var(--allow-soft);
+  color: var(--allow);
+}
+
+.badge-watch {
+  background: var(--freeze-soft);
+  color: var(--freeze);
+}
+
+.badge-freeze {
+  background: var(--deny-soft);
+  color: var(--deny);
+}
+
+.banner {
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+  border: 1px solid var(--line);
+}
+
+.banner-freeze {
+  background: var(--freeze-soft);
+  border-color: #f0c892;
+  color: var(--freeze);
+}
+
+.banner-error {
+  background: var(--deny-soft);
+  border-color: #f3b8b3;
+  color: var(--deny);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: var(--space-2) var(--space-3);
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+button.danger {
+  background: var(--deny);
+  border-color: var(--deny);
+  color: #fff;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+input,
+select {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.empty {
+  text-align: center;
+  color: var(--ink-muted);
+  padding: var(--space-5) 0;
+}

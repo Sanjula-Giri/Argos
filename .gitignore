@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+data/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+apps/console/.env.local
+
+# Runtime and secrets
+.env
+.env.*
+!.env.example
+.secrets/
+*.db
+*.db-wal
+*.db-shm
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

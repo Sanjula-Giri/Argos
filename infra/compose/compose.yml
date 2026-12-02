@@ -1,0 +1,237 @@
+# Argos local stack.
+#
+#   docker compose -f infra/compose/compose.yml \
+#     --profile core --profile app --profile governance --profile observability up
+#
+# Profiles: core (ledger, audit, policy, control, sandbox, backend),
+# app (console), governance (shared by policy/control), data (shared by the
+# stores), observability (Prometheus). The `identity` profile is reserved for
+# Keycloak in Phase 2; `data` also gains Postgres and MinIO there.
+#
+# ARGOS_AUTH_SECRET is required: the stack refuses to start without it rather
+# than fall back to the development secret. Every port binds to loopback only.
+
+name: argos
+
+x-service-env: &service-env
+  ARGOS_AUTH_SECRET: ${ARGOS_AUTH_SECRET:?set ARGOS_AUTH_SECRET in your .env (see .env.example)}
+  ARGOS_DEV_AUTH: ${ARGOS_DEV_AUTH:-1}
+  ARGOS_LEDGER_URL: http://ledger:8003
+  ARGOS_POLICY_URL: http://policy:8004
+  ARGOS_AUDIT_URL: http://audit-log:8005
+  ARGOS_CONTROL_URL: http://control-plane:8006
+  ARGOS_SANDBOX_URL: http://sandbox-runner:8007
+  ARGOS_BACKEND_URL: http://backend:8001
+
+x-python-service: &python-service
+  build:
+    context: ../..
+    dockerfile: infra/docker/python-service.Dockerfile
+  image: argos/python-service:dev
+  networks: [argos-net]
+  restart: unless-stopped
+
+services:
+  ledger:
+    <<: *python-service
+    profiles: [core, data]
+    command: uvicorn services.ledger.main:app --host 0.0.0.0 --port 8003
+    environment:
+      <<: *service-env
+      ARGOS_LEDGER_DB: /data/ledger.db
+    volumes:
+      - ledger-data:/data
+    ports:
+      - "127.0.0.1:8003:8003"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  audit-log:
+    <<: *python-service
+    profiles: [core, data]
+    command: uvicorn services.audit_log.main:app --host 0.0.0.0 --port 8005
+    environment:
+      <<: *service-env
+      ARGOS_AUDIT_DB: /data/audit.db
+      ARGOS_WORM_DIR: /data/worm
+    volumes:
+      - audit-data:/data
+    ports:
+      - "127.0.0.1:8005:8005"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8005/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  policy:
+    <<: *python-service
+    profiles: [core, governance]
+    command: uvicorn services.policy.main:app --host 0.0.0.0 --port 8004
+    environment:
+      <<: *service-env
+      ARGOS_POLICY_DB: /data/policy.db
+      ARGOS_POLICY_DIR: /app/services/policy/policies
+    volumes:
+      - policy-data:/data
+    ports:
+      - "127.0.0.1:8004:8004"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  control-plane:
+    <<: *python-service
+    profiles: [core, governance]
+    command: uvicorn services.control_plane.main:app --host 0.0.0.0 --port 8006
+    environment:
+      <<: *service-env
+      ARGOS_CONTROL_DB: /data/control.db
+    volumes:
+      - control-data:/data
+    ports:
+      - "127.0.0.1:8006:8006"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8006/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  sandbox-runner:
+    <<: *python-service
+    profiles: [core, governance]
+    command: uvicorn services.sandbox_runner.main:app --host 0.0.0.0 --port 8007
+    environment:
+      <<: *service-env
+      ARGOS_SANDBOX_MAX_BYTES: "2097152"
+    ports:
+      - "127.0.0.1:8007:8007"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8007/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  backend:
+    <<: *python-service
+    profiles: [core, app]
+    command: uvicorn apps.backend.main:app --host 0.0.0.0 --port 8001
+    environment:
+      <<: *service-env
+      ARGOS_BACKEND_DB: /data/backend.db
+      ARGOS_DATA_DIR: /app/infra/data
+    volumes:
+      - backend-data:/data
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      ledger:
+        condition: service_healthy
+      policy:
+        condition: service_healthy
+      audit-log:
+        condition: service_healthy
+      control-plane:
+        condition: service_healthy
+      sandbox-runner:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  console:
+    build:
+      context: ../..
+      dockerfile: infra/docker/console.Dockerfile
+    image: argos/console:dev
+    profiles: [app]
+    networks: [argos-net]
+    restart: unless-stopped
+    environment:
+      ARGOS_BACKEND_URL: http://backend:8001
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/login"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: [observability]
+    networks: [argos-net]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ../config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+
+networks:
+  argos-net:
+    name: argos-net
+
+volumes:
+  ledger-data:
+  audit-data:
+  policy-data:
+  control-data:
+  backend-data:
+  prometheus-data:
