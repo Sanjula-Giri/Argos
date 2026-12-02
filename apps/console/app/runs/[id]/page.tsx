@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { approveRun, rejectRun } from "@/app/actions";
+import { approveRun, logout, rejectRun } from "@/app/actions";
 import { ApiError, Run, currentRole, getJson, money } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,13 @@ export default async function RunPage({
     <main className="shell">
       <div className="topbar">
         <span className="wordmark">Argos</span>
-        <Link href="/runs">← All runs</Link>
+        <div className="row">
+          <Link href="/runs">← All runs</Link>
+          <span className="muted">Signed in as {role ?? "unknown"}</span>
+          <form action={logout}>
+            <button type="submit">Sign out</button>
+          </form>
+        </div>
       </div>
 
       {error ? <div className="banner banner-error">{error}</div> : null}
